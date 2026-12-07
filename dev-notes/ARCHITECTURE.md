@@ -7,6 +7,7 @@ live-screen and alarm functions) into a loadable ELF, installed to apps slot 3.
 | --- | --- | --- |
 | Core: alarm scheduling, durations | `src/clock_core.{h,c}`, `test/test_clock_core.c` | implemented, host-tested |
 | App UI: tabs clock / timer / stopwatch / alarm, alarm editor, ringing screen | `src/main.c`, `src/strings.h` | implemented, mock-tested, not yet on hardware |
+| Home icon (Lucide `clock`, license embedded) | `src/icon.h` (generated), `.icon = kIcon` | implemented (branch `feature/app-icons`); needs a host with API v2. Regenerate with `../sdk/tools/svg2icon.py` |
 
 Key decisions:
 - Live screen (`set_live`): sleeping keeps the clock on the panel; the OS wakes for the
