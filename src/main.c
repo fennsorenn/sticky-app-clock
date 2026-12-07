@@ -7,7 +7,8 @@
  * sleeps. A running stopwatch or timer on screen, or a ringing alarm, keeps
  * the device awake (api->keep_awake) and redraws every second.
  *
- * The bottom 50 px stay free: the OS draws a lock there while the screen sleeps.
+ * While the device sleeps (api->asleep) the tabs are hidden; the bottom 50 px
+ * stay free, the OS draws a lock there.
  *
  * Input: tabs at the top (or swipe left/right, UP/DOWN); Action starts/stops
  * the timer or stopwatch on their tabs and silences a ringing alarm.
@@ -205,7 +206,13 @@ static void big_text(int32_t x, int32_t y, int32_t h, const char* s) {
   }
 }
 
-static void big_centered(int32_t cx, int32_t y, int32_t h, const char* s) { big_text(cx - big_width(s, h) / 2, y, h, s); }
+/* Centred on the ink: a leading seven-segment 1 only draws its right-hand strokes. */
+static void big_centered(int32_t cx, int32_t y, int32_t h, const char* s) {
+  const int32_t blank = s[0] == '1' ? h / 2 - (h / 9 > 2 ? h / 9 : 2) : 0;
+  big_text(cx - (big_width(s, h) - blank) / 2 - blank, y, h, s);
+}
+
+static int asleep(void) { return g_api->size >= offsetof(sticky_api_t, asleep) + sizeof(g_api->asleep) && g_api->asleep(); }
 
 static void cat_hhmm(char* b, int cap, uint32_t minute_of_day) {
   sui_cat_pad(b, cap, (int32_t)(minute_of_day / 60), 2);
@@ -264,7 +271,8 @@ static int tabs(int32_t w) {
   return 0;
 }
 
-static void clock_tab(int32_t w, int32_t h) {
+/* top: below the tabs, or the screen top while asleep (no tabs). */
+static void clock_tab(int32_t w, int32_t h, int32_t top) {
   const uint32_t t = now();
   if (!t) {
     sui_text_centered(STICKY_FONT_LARGE, w / 2, h / 2 - 60, S_NO_TIME, STICKY_TEXT_BOLD);
@@ -273,20 +281,23 @@ static void clock_tab(int32_t w, int32_t h) {
   }
   sui_date_t d;
   sui_date(local(t), &d);
-  char b[64];
-  b[0] = 0;
-  cat_hhmm(b, sizeof b, (uint32_t)(d.hour * 60 + d.minute));
-  big_centered(w / 2, 190, 180, b);
-  b[0] = 0;
-  cat_date(b, sizeof b, &d);
-  sui_text_centered(STICKY_FONT_MEDIUM, w / 2, 420, b, 0);
-
-  int32_t y = 520;
-  /* next alarm */
-  uint32_t next = 0;
+  uint32_t next = 0; /* next alarm */
   for (int i = 0; i < NA; i++) {
     if (g_s.armed[i] && (!next || g_s.armed[i] < next)) next = g_s.armed[i];
   }
+  /* the block (time, date, info lines) centred between top and the lock strip */
+  const int32_t th = 180, lh = g_api->line_height(STICKY_FONT_MEDIUM);
+  const int32_t block = th + 44 + lh + ((next != 0) + (g_s.timer_end != 0)) * (lh + 18) + (next || g_s.timer_end ? 26 : 0);
+  int32_t y = top + (h - 50 - top - block) / 2;
+  char b[64];
+  b[0] = 0;
+  cat_hhmm(b, sizeof b, (uint32_t)(d.hour * 60 + d.minute));
+  big_centered(w / 2, y, th, b);
+  y += th + 44;
+  b[0] = 0;
+  cat_date(b, sizeof b, &d);
+  sui_text_centered(STICKY_FONT_MEDIUM, w / 2, y, b, 0);
+  y += lh + 44;
   if (next) {
     sui_date_t a;
     sui_date(local(next), &a);
@@ -297,7 +308,7 @@ static void clock_tab(int32_t w, int32_t h) {
     sui_cat(b, sizeof b, " ");
     cat_hhmm(b, sizeof b, (uint32_t)(a.hour * 60 + a.minute));
     sui_text_centered(STICKY_FONT_MEDIUM, w / 2, y, b, 0);
-    y += 50;
+    y += lh + 18;
   }
   if (g_s.timer_end) {
     sui_date_t e;
@@ -552,7 +563,8 @@ static void screen(void) {
   const int32_t w = sui_width(), h = sui_height();
   if (g_ring) return ring_screen(w, h);
   if (g_edit >= 0) return edit_screen(w, h);
-  if (tabs(w)) return;
+  const int sleeping = asleep(); /* the sleeping screen: no controls */
+  if (!sleeping && tabs(w)) return;
   switch (g_s.tab) {
     case TAB_TIMER:
       return timer_tab(w, h);
@@ -561,7 +573,7 @@ static void screen(void) {
     case TAB_ALARM:
       return alarm_tab(w, h);
     default:
-      return clock_tab(w, h);
+      return clock_tab(w, h, sleeping ? 0 : 72);
   }
 }
 
