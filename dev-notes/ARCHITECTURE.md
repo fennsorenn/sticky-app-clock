@@ -15,5 +15,7 @@ Key decisions:
 - Alarms 0-3, the timer (id 4) and snooze (id 5) are OS alarms (`set_alarm`): they ring
   with the app closed or the device asleep. The app re-arms a repeating alarm when it
   rings; an alarm delivered more than 10 min late (device was off) does not ring.
+- Sleep frame: while `asleep()` is 1 (OS sleep frame / glance redraw) the tab bar is
+  hidden; the OS draws a lock mark in the bottom 50 px.
 - State in kv "state" (`saved_t`). The stopwatch keeps its start as wall-clock time, so
   it keeps counting through sleep and reboots without being saved again.

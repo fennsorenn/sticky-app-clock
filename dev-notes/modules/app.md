@@ -14,6 +14,14 @@
 - Ringing screen (alarm or timer): current time; Snooze (alarms only, 5 min) and Dismiss.
   Beeps beep-beep-pause, stops after 2 min.
 
+## Layout
+
+- Tab bar on top (block area starts at y=72); hidden while `api->asleep()` is 1 (area
+  starts at 0).
+- Clock tab: the block (time h=180, date, alarm/timer lines) is centred vertically
+  between the top of the area and `h - 50` (bottom 50 px left for the OS lock mark).
+- `big_centered` compensates for a leading seven-segment '1' so the time looks centred.
+
 ## Input
 
 - Tap: buttons as above.
