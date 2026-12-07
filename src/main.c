@@ -7,6 +7,8 @@
  * sleeps. A running stopwatch or timer on screen, or a ringing alarm, keeps
  * the device awake (api->keep_awake) and redraws every second.
  *
+ * The bottom 50 px stay free: the OS draws a lock there while the screen sleeps.
+ *
  * Input: tabs at the top (or swipe left/right, UP/DOWN); Action starts/stops
  * the timer or stopwatch on their tabs and silences a ringing alarm.
  *
@@ -27,7 +29,7 @@
 #define LATE_S 600    /* an alarm delivered later than this (device was off) does not ring */
 #define RING_MS 120000
 #define SNOOZE_S 300
-#define MAX_LAPS 6
+#define MAX_LAPS 5
 #define SAVE_MAGIC 0x434C4B31u /* "CLK1" */
 
 enum { TAB_CLOCK, TAB_TIMER, TAB_WATCH, TAB_ALARM, TABS };
@@ -465,7 +467,7 @@ static void alarm_tab(int32_t w, int32_t h) {
       return;
     }
   }
-  sui_text_centered(STICKY_FONT_NORMAL, w / 2, h - 50, S_TAP_TO_EDIT, 0);
+  sui_text_centered(STICKY_FONT_NORMAL, w / 2, h - 96, S_TAP_TO_EDIT, 0);
 }
 
 static void edit_screen(int32_t w, int32_t h) {
@@ -517,7 +519,7 @@ static void edit_screen(int32_t w, int32_t h) {
       return;
     }
   }
-  if (sui_button(12, 670, w - 24, 100, S_DONE, SUI_SELECTED | SUI_BOLD)) {
+  if (sui_button(12, 646, w - 24, 96, S_DONE, SUI_SELECTED | SUI_BOLD)) {
     a->on = 1;
     arm(g_edit);
     g_edit = -1;
