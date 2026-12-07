@@ -23,6 +23,7 @@
 
 #include "clock_core.h"
 #include "strings.h"
+#include "icon.h"
 
 #define NA 4          /* alarms, OS alarm ids 0..NA-1 */
 #define ID_TIMER 4    /* OS alarm id of the countdown */
@@ -658,6 +659,7 @@ static const sticky_app_t g_app = {
     .on_event = clock_event,
     .on_draw = clock_draw,
     .on_save = clock_save,
+    .icon = kIcon,
 };
 
 STICKY_APP_ENTRY {
